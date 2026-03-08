@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>for you</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400&family=Pinyon+Script&family=Playfair+Display:italic,wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --rose-gold: #e29578;
+            --cream: #fffaf0;
+        }
+
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0; padding: 0;
+            overflow-x: hidden;
+            background-color: var(--cream);
+            font-family: 'Montserrat', sans-serif;
+            color: #4a4a4a;
+        }
+
+        #progress-bar {
+            position: fixed; top: 0; left: 0;
+            width: 0%; height: 3px;
+            background: linear-gradient(to right, #fda4af, #e29578);
+            z-index: 2000;
+        }
+
+        #intro-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--cream);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; transition: opacity 1s;
+        }
+
+        .start-btn {
+            padding: 15px 40px; border: 1px solid var(--rose-gold);
+            color: var(--rose-gold); letter-spacing: 3px;
+            text-transform: uppercase; font-size: 14px;
+            cursor: pointer; transition: all 0.4s;
+            background: transparent; border-radius: 50px;
+            animation: pulse-border 2s infinite;
+        }
+
+        @keyframes pulse-border {
+    0% { box-shadow: 0 0 0 0 rgba(226, 149, 120, 0.4); }
+    70% { box-shadow: 0 0 0 15px rgba(226, 149, 120, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(226, 149, 120, 0); }
+}
+
+        .start-btn:hover { background: var(--rose-gold); color: white;
+          color: white;
+          animation: none; /* При наведении пульсация затихает */
+        }
+
+        #main-content { opacity: 0; visibility: hidden; }
+
+        .font-script { font-family: 'Pinyon Script', cursive; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+
+        .scroll-indicator {
+            position: absolute; bottom: 30px; left: 50%;
+            transform: translateX(-50%); opacity: 0;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        .mouse-wheel {
+            width: 22px; height: 38px;
+            border: 2px solid var(--rose-gold);
+            border-radius: 20px; position: relative;
+        }
+
+        .mouse-wheel::before {
+            content: ''; width: 4px; height: 4px;
+            background: var(--rose-gold);
+            position: absolute; left: 50%; top: 8px;
+            transform: translateX(-50%);
+            border-radius: 50%;
+            animation: scroll-anim 2s infinite;
+        }
+
+        @keyframes scroll-anim {
+            0% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, 15px); }
+        }
+
+        .bg-glow {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% 50%, #ffe4e6 0%, transparent 80%);
+            z-index: -1; filter: blur(80px);
+            animation: pulseBg 10s infinite alternate;
+        }
+
+        @keyframes pulseBg {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.2); }
+        }
+
+        .photo-card {
+            overflow: hidden;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .photo-card:hover { transform: scale(1.02); }
+
+        .petal {
+            position: fixed; background: #ffdae0; border-radius: 150% 0 150% 0;
+            pointer-events: none; z-index: 10; opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="progress-bar"></div>
+
+    <audio id="bg-music" loop>
+        <source src="05 - Ed Sheeran - Perfect (mp3cut.net).mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="intro-overlay">
+        <button class="start-btn" onclick="startExperience()">Для тебя</button>
+    </div>
+
+    <div id="main-content">
+        <div class="bg-glow"></div>
+
+        <section class="h-screen flex flex-col items-center justify-center relative overflow-hidden">
+            <div class="text-center z-20 px-4">
+                <h2 class="font-script text-5xl md:text-7xl text-rose-400 mb-6 opacity-0" id="hero-sub">Beautiful</h2>
+                <h1 class="font-serif text-3xl md:text-7xl text-gray-800 leading-tight">
+                    <span id="typewriter-main" class="italic font-light"></span>
+                </h1>
+                <p class="mt-8 tracking-[0.4em] text-sm uppercase text-gray-400" id="hero-name" style="min-height: 24px;"></p>
+            </div>
+
+            <div class="scroll-indicator" id="scroll-hint">
+                <div class="mouse-wheel"></div>
+                <span class="text-[10px] mt-2 uppercase tracking-widest text-rose-400">Листай ниже</span>
+            </div>
+        </section>
+
+        <section class="min-h-screen py-32 flex flex-col items-center justify-center px-6">
+            <div class="glass-card max-w-lg w-full p-12 text-center relative overflow-hidden cursor-pointer shadow-xl backdrop-blur-md border-white/40 rounded-[1rem]" id="envelope" style="background: rgba(255,255,255,0.3)">
+                <div id="envelope-closed">
+                    <div class="mb-6 text-4xl animate-bounce">✉️</div>
+                    <h3 class="font-serif italic text-2xl mb-2">Вам пришло послание</h3>
+                    <p class="text-xs text-gray-400 uppercase tracking-widest">Нажми, чтобы открыть</p>
+                </div>
+                <div id="envelope-open" class="hidden">
+                    <span class="font-script text-5xl text-rose-400 block mb-6" style="font-size: 2.5rem">С праздником!</span>
+                    <p class="text-gray-600 leading-relaxed italic text-lg">
+                        «Женщина — это самое прекрасное, что создал Бог. Пусть ваша жизнь будет наполнена ароматом цветов и нежностью утреннего солнца.»
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section class="py-20 px-6 max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                <div class="photo-card h-[500px] rounded-3xl opacity-0 translate-y-20">
+                    <img src="WhatsApp Image 2026-03-08 at 22.53.02 (1).jpeg" class="w-full h-full object-cover">
+                </div>
+                <div class="photo-card h-[500px] rounded-3xl mt-0 md:mt-24 opacity-0 translate-y-20">
+                    <img src="WhatsApp Image 2026-03-08 at 23.08.21.jpeg" class="w-full h-full object-cover">
+                </div>
+                <div class="photo-card h-[500px] rounded-3xl opacity-0 translate-y-20">
+                    <img src="WhatsApp Image 2026-03-08 at 22.53.02.jpeg" class="w-full h-full object-cover">
+                </div>
+                <div class="photo-card h-[500px] rounded-3xl mt-0 md:mt-24 opacity-0 translate-y-20">
+                    <img src="WhatsApp Image 2026-03-08 at 23.08.23.jpeg" class="w-full h-full object-cover">
+                </div>
+            </div>
+        </section>
+
+        <section class="h-screen flex items-center justify-center" id="final-section">
+            <div class="text-center">
+                <h2 class="font-serif text-5xl md:text-7xl mb-4" id="final-title">Happy <span class="font-script text-rose-400">March</span> 8</h2>
+                <p class="font-script text-3xl md:text-4xl text-gray-500 italic mt-4" id="typewriter-perfect" style="min-height: 40px;"></p>
+                <div class="w-32 h-[1px] bg-rose-300 mx-auto mt-8 opacity-50"></div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        const mainText = "Самой прекрасной девушке";
+        const nameText = "GULDAANA"; // Исправлено на заглавные
+        const perfectText = "You look perfect tonight";
+
+        function typeEffect(elementId, text, speed, callback) {
+            let i = 0;
+            const element = document.getElementById(elementId);
+            function typing() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(typing, speed);
+                } else if (callback) { callback(); }
+            }
+            typing();
+        }
+
+        function startExperience() {
+            // Музыка запускается немедленно при клике (для обхода блокировки браузеров)
+            const audio = document.getElementById('bg-music');
+            audio.play().catch(e => console.log("Музыка заблокирована браузером:", e));
+
+            document.getElementById('intro-overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('intro-overlay').style.display = 'none';
+                const mainContent = document.getElementById('main-content');
+                mainContent.style.visibility = 'visible';
+                gsap.to(mainContent, { opacity: 1, duration: 1.5 });
+                runAnimations();
+            }, 1000);
+        }
+
+        function runAnimations() {
+            const tl = gsap.timeline();
+            tl.to("#hero-sub", { opacity: 1, y: -20, duration: 1.5, ease: "power4.out" })
+              .add(() => {
+                  typeEffect("typewriter-main", mainText, 90, () => {
+                      setTimeout(() => {
+                          typeEffect("hero-name", nameText, 70, () => {
+                              gsap.to("#scroll-hint", { opacity: 1, y: -10, duration: 1 });
+                          });
+                      }, 400);
+                  });
+              });
+
+            gsap.utils.toArray('.photo-card').forEach((card, i) => {
+                gsap.to(card, {
+                    scrollTrigger: {
+                        trigger: card,
+                        start: "top 85%",
+                        toggleActions: "play none none none"
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 1.5,
+                    delay: i % 2 * 0.2,
+                    ease: "power2.out"
+                });
+            });
+
+            let finalTyped = false;
+            ScrollTrigger.create({
+                trigger: "#final-section",
+                start: "top 60%",
+                onEnter: () => {
+                    if (!finalTyped) {
+                        typeEffect("typewriter-perfect", perfectText, 100);
+                        finalTyped = true;
+                    }
+                }
+            });
+
+            gsap.to("#progress-bar", {
+                width: "100%",
+                ease: "none",
+                scrollTrigger: { scrub: 0.3 }
+            });
+
+            setInterval(createPetal, 450);
+        }
+
+        function createPetal() {
+            const petal = document.createElement('div');
+            petal.className = 'petal';
+            const size = Math.random() * 15 + 8 + 'px';
+            petal.style.width = size; petal.style.height = size;
+            petal.style.left = Math.random() * 100 + 'vw'; petal.style.top = '-20px';
+            document.body.appendChild(petal);
+            gsap.to(petal, {
+                y: '110vh', x: '+=' + (Math.random() * 120 - 60),
+                rotation: 360, duration: Math.random() * 5 + 6,
+                ease: "none", onComplete: () => petal.remove()
+            });
+        }
+
+        const env = document.getElementById('envelope');
+        env.addEventListener('click', () => {
+            gsap.to(env, { scale: 0.95, duration: 0.2, yoyo: true, repeat: 1 });
+            setTimeout(() => {
+                document.getElementById('envelope-closed').classList.add('hidden');
+                document.getElementById('envelope-open').classList.remove('hidden');
+                gsap.from("#envelope-open", { opacity: 0, scale: 0.8, duration: 1, ease: "back.out(1.7)" });
+                confetti({ particleCount: 180, spread: 80, origin: { y: 0.7 }, colors: ['#fce7f3', '#e29578', '#fda4af'] });
+            }, 200);
+        });
+
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 100) document.getElementById('scroll-hint').style.opacity = '0';
+        });
+    </script>
+</body>
+</html>
